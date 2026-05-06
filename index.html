@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AES Cipher</title>
+
+<!-- ── PWA / Install meta ── -->
+<link rel="manifest" href="/aes-cipher/manifest.json">
+<meta name="theme-color" content="#141218">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AES Cipher">
+<link rel="apple-touch-icon" href="/aes-cipher/icons/icon-192.png">
+
+<!-- ── SEO / Open Graph ── -->
+<meta name="description" content="Offline AES-256-GCM encryption & decryption tool. No data leaves your device.">
+<meta property="og:title" content="AES Cipher">
+<meta property="og:description" content="Client-side AES-256-GCM encrypt & decrypt. Fully offline after first load.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://edworkspace.github.io/aes-cipher/">
+<meta property="og:image" content="https://edworkspace.github.io/aes-cipher/icons/icon-512.png">
+
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Noto+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+<style>
+  :root {
+    --md-sys-color-primary: #d0bcff;
+    --md-sys-color-on-primary: #381e72;
+    --md-sys-color-primary-container: #4f378b;
+    --md-sys-color-on-primary-container: #eaddff;
+    --md-sys-color-secondary: #ccc2dc;
+    --md-sys-color-on-secondary: #332d41;
+    --md-sys-color-secondary-container: #4a4458;
+    --md-sys-color-on-secondary-container: #e8def8;
+    --md-sys-color-tertiary: #efb8c8;
+    --md-sys-color-surface: #141218;
+    --md-sys-color-surface-container-low: #1d1b20;
+    --md-sys-color-surface-container: #211f26;
+    --md-sys-color-surface-container-high: #2b2930;
+    --md-sys-color-surface-container-highest: #36343b;
+    --md-sys-color-on-surface: #e6e1e5;
+    --md-sys-color-on-surface-variant: #cac4d0;
+    --md-sys-color-outline: #938f99;
+    --md-sys-color-outline-variant: #49454f;
+    --md-sys-color-error: #f2b8b5;
+    --md-sys-color-error-container: #8c1d18;
+    --md-sys-color-success: #6dd58c;
+    --md-sys-color-success-container: #0a3818;
+
+    --md-sys-shape-corner-small: 8px;
+    --md-sys-shape-corner-medium: 12px;
+    --md-sys-shape-corner-large: 16px;
+    --md-sys-shape-corner-extra-large: 28px;
+    --md-sys-shape-corner-full: 50px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans', sans-serif;
+    background: var(--md-sys-color-surface);
+    color: var(--md-sys-color-on-surface);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* ── Top App Bar ── */
+  .app-bar {
+    width: 100%;
+    background: var(--md-sys-color-surface-container-low);
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+    padding: 0 24px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .app-bar-icon {
+    width: 36px; height: 36px;
+    background: var(--md-sys-color-primary-container);
+    border-radius: var(--md-sys-shape-corner-small);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .app-bar-icon .material-icons-round { color: var(--md-sys-color-on-primary-container); font-size: 20px; }
+  .app-bar h1 {
+    font-family: 'Space Mono', monospace;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: var(--md-sys-color-on-surface);
+  }
+  .app-bar-subtitle {
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--md-sys-color-outline);
+  }
+
+  /* ── Install banner ── */
+  #install-banner {
+    display: none;
+    width: 100%;
+    max-width: 720px;
+    margin: 16px 16px 0;
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    border-radius: var(--md-sys-shape-corner-large);
+    padding: 12px 16px;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  #install-banner.visible { display: flex; }
+  #install-banner .material-icons-round { font-size: 20px; flex-shrink: 0; }
+  #install-banner span { flex: 1; }
+  .banner-btn {
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+    border: none;
+    border-radius: var(--md-sys-shape-corner-full);
+    font-family: 'Noto Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 16px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .banner-dismiss {
+    background: none; border: none; cursor: pointer;
+    color: var(--md-sys-color-on-primary-container);
+    display: flex; align-items: center;
+    padding: 4px;
+  }
+  .banner-dismiss .material-icons-round { font-size: 18px; }
+
+  /* ── Main ── */
+  .main {
+    width: 100%;
+    max-width: 720px;
+    padding: 32px 16px 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--md-sys-color-surface-container);
+    border-radius: var(--md-sys-shape-corner-extra-large);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .card-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  /* ── Segmented Button (Mode & Operation) ── */
+  .seg-group {
+    display: flex;
+    border: 1px solid var(--md-sys-color-outline);
+    border-radius: var(--md-sys-shape-corner-full);
+    overflow: hidden;
+  }
+  .seg-btn {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--md-sys-color-on-surface-variant);
+    font-family: 'Noto Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 10px 16px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: background 0.2s, color 0.2s;
+    position: relative;
+  }
+  .seg-btn:not(:last-child) { border-right: 1px solid var(--md-sys-color-outline); }
+  .seg-btn.active {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+  .seg-btn .material-icons-round { font-size: 18px; }
+
+  /* ── Text Fields ── */
+  .field-wrap { display: flex; flex-direction: column; gap: 6px; }
+  .field-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--md-sys-color-on-surface-variant);
+    letter-spacing: 0.4px;
+  }
+  .field-row { display: flex; gap: 8px; align-items: flex-start; }
+  textarea, input[type="text"], input[type="password"] {
+    width: 100%;
+    background: var(--md-sys-color-surface-container-high);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: var(--md-sys-shape-corner-medium);
+    color: var(--md-sys-color-on-surface);
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    padding: 14px 16px;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  textarea:focus, input[type="text"]:focus, input[type="password"]:focus {
+    border-color: var(--md-sys-color-primary);
+  }
+  textarea { min-height: 120px; }
+  input[type="text"], input[type="password"] { font-size: 14px; }
+
+  /* ── Key row ── */
+  .key-row { display: flex; gap: 8px; align-items: center; }
+  .key-row input { flex: 1; }
+
+  /* ── Icon Button ── */
+  .icon-btn {
+    background: var(--md-sys-color-surface-container-high);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: var(--md-sys-shape-corner-medium);
+    color: var(--md-sys-color-on-surface-variant);
+    width: 48px; height: 48px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+  .icon-btn:hover { background: var(--md-sys-color-surface-container-highest); color: var(--md-sys-color-on-surface); }
+  .icon-btn .material-icons-round { font-size: 20px; }
+
+  /* ── FAB-style action button ── */
+  .action-btn {
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    border: none;
+    border-radius: var(--md-sys-shape-corner-large);
+    font-family: 'Noto Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 16px 32px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    transition: background 0.2s, transform 0.1s;
+    align-self: stretch;
+    letter-spacing: 0.3px;
+  }
+  .action-btn:hover { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+  .action-btn:active { transform: scale(0.98); }
+  .action-btn .material-icons-round { font-size: 20px; }
+
+  /* ── Output area ── */
+  .output-card {
+    background: var(--md-sys-color-surface-container-low);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: var(--md-sys-shape-corner-extra-large);
+    padding: 24px;
+    display: flex; flex-direction: column; gap: 16px;
+    display: none;
+  }
+  .output-card.visible { display: flex; }
+  .output-header { display: flex; align-items: center; gap: 10px; }
+  .output-badge {
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    border-radius: var(--md-sys-shape-corner-full);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 4px 12px;
+  }
+  .output-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--md-sys-color-on-surface-variant);
+    letter-spacing: 0.5px;
+    flex: 1;
+  }
+  .output-text {
+    background: var(--md-sys-color-surface-container-highest);
+    border-radius: var(--md-sys-shape-corner-medium);
+    padding: 16px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--md-sys-color-on-surface);
+    word-break: break-all;
+    white-space: pre-wrap;
+    line-height: 1.7;
+    max-height: 260px;
+    overflow-y: auto;
+  }
+  .output-actions { display: flex; gap: 8px; }
+  .outline-btn {
+    flex: 1;
+    background: transparent;
+    border: 1px solid var(--md-sys-color-outline);
+    border-radius: var(--md-sys-shape-corner-full);
+    color: var(--md-sys-color-on-surface-variant);
+    font-family: 'Noto Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 10px 20px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+  }
+  .outline-btn:hover { background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface); border-color: var(--md-sys-color-on-surface-variant); }
+  .outline-btn .material-icons-round { font-size: 18px; }
+
+  /* ── Snackbar ── */
+  .snackbar {
+    position: fixed;
+    bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--md-sys-color-surface-container-highest);
+    color: var(--md-sys-color-on-surface);
+    border-radius: var(--md-sys-shape-corner-medium);
+    padding: 14px 24px;
+    font-size: 14px;
+    font-weight: 500;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.5);
+    transition: transform 0.3s cubic-bezier(0.2, 0, 0, 1);
+    z-index: 100;
+    display: flex; align-items: center; gap: 10px;
+    pointer-events: none;
+  }
+  .snackbar.show { transform: translateX(-50%) translateY(0); }
+  .snackbar .material-icons-round { font-size: 18px; color: var(--md-sys-color-success); }
+  .snackbar.error .material-icons-round { color: var(--md-sys-color-error); }
+
+  /* ── Divider ── */
+  .divider { height: 1px; background: var(--md-sys-color-outline-variant); margin: 4px 0; }
+
+  /* ── Helper text ── */
+  .helper { font-size: 12px; color: var(--md-sys-color-outline); line-height: 1.5; }
+
+  /* ── Reveal toggle ── */
+  .reveal-btn {
+    background: none; border: none; cursor: pointer;
+    color: var(--md-sys-color-outline);
+    display: flex; align-items: center;
+    padding: 0 4px;
+    transition: color 0.2s;
+  }
+  .reveal-btn:hover { color: var(--md-sys-color-on-surface-variant); }
+  .reveal-btn .material-icons-round { font-size: 20px; }
+
+  /* ── Input with inline button ── */
+  .input-inline {
+    position: relative; display: flex; align-items: center;
+  }
+  .input-inline input { padding-right: 44px; }
+  .input-inline .reveal-btn {
+    position: absolute; right: 10px;
+  }
+
+  @media (max-width: 480px) {
+    .app-bar-subtitle { display: none; }
+    .card { padding: 20px 16px; }
+    .output-card { padding: 20px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="app-bar">
+  <div class="app-bar-icon">
+    <span class="material-icons-round">lock</span>
+  </div>
+  <h1>AES Cipher</h1>
+  <span class="app-bar-subtitle">AES-256-GCM</span>
+</header>
+
+<!-- Install to Home Screen banner (shown when browser fires beforeinstallprompt) -->
+<div id="install-banner">
+  <span class="material-icons-round">install_mobile</span>
+  <span>Install for offline use — no internet needed after install.</span>
+  <button class="banner-btn" id="install-btn">Install</button>
+  <button class="banner-dismiss" id="banner-dismiss" title="Dismiss">
+    <span class="material-icons-round">close</span>
+  </button>
+</div>
+
+<main class="main">
+
+  <!-- Operation -->
+  <div class="card">
+    <span class="card-title">Operation</span>
+    <div class="seg-group" id="opGroup">
+      <button class="seg-btn active" data-op="encrypt" onclick="setOp('encrypt')">
+        <span class="material-icons-round">lock</span> Encrypt
+      </button>
+      <button class="seg-btn" data-op="decrypt" onclick="setOp('decrypt')">
+        <span class="material-icons-round">lock_open</span> Decrypt
+      </button>
+    </div>
+  </div>
+
+  <!-- Key Mode -->
+  <div class="card">
+    <span class="card-title">Key Mode</span>
+    <div class="seg-group" id="modeGroup">
+      <button class="seg-btn active" data-mode="passphrase" onclick="setMode('passphrase')">
+        <span class="material-icons-round">password</span> Passphrase
+      </button>
+      <button class="seg-btn" data-mode="random" onclick="setMode('random')">
+        <span class="material-icons-round">casino</span> Random Key
+      </button>
+    </div>
+
+    <!-- Passphrase input -->
+    <div id="passphraseSection">
+      <div class="field-wrap">
+        <span class="field-label">Passphrase</span>
+        <div class="input-inline">
+          <input type="password" id="passphraseInput" placeholder="Enter your passphrase…">
+          <button class="reveal-btn" onclick="toggleReveal('passphraseInput', this)" title="Toggle visibility">
+            <span class="material-icons-round">visibility</span>
+          </button>
+        </div>
+        <span class="helper">Derived into a 256-bit key via PBKDF2-SHA256 (310,000 iterations)</span>
+      </div>
+    </div>
+
+    <!-- Random key section -->
+    <div id="randomSection" style="display:none;">
+      <div class="field-wrap">
+        <span class="field-label">Generated Key (Base64)</span>
+        <div class="key-row">
+          <div class="input-inline" style="flex:1">
+            <input type="password" id="randomKeyInput" placeholder="Click Generate →" readonly>
+            <button class="reveal-btn" onclick="toggleReveal('randomKeyInput', this)" title="Toggle visibility">
+              <span class="material-icons-round">visibility</span>
+            </button>
+          </div>
+          <button class="icon-btn" onclick="generateRandomKey()" title="Generate new key">
+            <span class="material-icons-round">casino</span>
+          </button>
+          <button class="icon-btn" onclick="copyRandomKey()" title="Copy key">
+            <span class="material-icons-round">content_copy</span>
+          </button>
+        </div>
+        <span class="helper" id="randomKeyHelper">Generate a key, then save it somewhere safe — you'll need it to decrypt.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Input text -->
+  <div class="card">
+    <span class="card-title" id="inputCardTitle">Plaintext</span>
+    <div class="field-wrap">
+      <textarea id="inputText" placeholder="Type or paste your text here…"></textarea>
+    </div>
+    <button class="action-btn" onclick="runOperation()">
+      <span class="material-icons-round" id="actionIcon">lock</span>
+      <span id="actionLabel">Encrypt</span>
+    </button>
+  </div>
+
+  <!-- Output -->
+  <div class="output-card" id="outputCard">
+    <div class="output-header">
+      <span class="output-badge" id="outputBadge">Encrypted</span>
+      <span class="output-title" id="outputTitle">JSON Bundle</span>
+    </div>
+    <div class="output-text" id="outputText"></div>
+    <div class="output-actions">
+      <button class="outline-btn" onclick="copyOutput()">
+        <span class="material-icons-round">content_copy</span> Copy
+      </button>
+      <button class="outline-btn" onclick="downloadOutput()">
+        <span class="material-icons-round">download</span> Download
+      </button>
+    </div>
+  </div>
+
+</main>
+
+<!-- Snackbar -->
+<div class="snackbar" id="snackbar">
+  <span class="material-icons-round" id="snackIcon">check_circle</span>
+  <span id="snackMsg">Copied!</span>
+</div>
+
+<script>
+  /* ── Service Worker registration ── */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/aes-cipher/sw.js').catch(err => {
+        console.warn('SW registration failed:', err);
+      });
+    });
+  }
+
+  /* ── PWA Install prompt ── */
+  let deferredInstallPrompt = null;
+  const installBanner = document.getElementById('install-banner');
+  const installBtn = document.getElementById('install-btn');
+  const bannerDismiss = document.getElementById('banner-dismiss');
+
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    installBanner.classList.add('visible');
+  });
+
+  installBtn.addEventListener('click', async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    const { outcome } = await deferredInstallPrompt.userChoice;
+    if (outcome === 'accepted') installBanner.classList.remove('visible');
+    deferredInstallPrompt = null;
+  });
+
+  bannerDismiss.addEventListener('click', () => {
+    installBanner.classList.remove('visible');
+  });
+
+  window.addEventListener('appinstalled', () => {
+    installBanner.classList.remove('visible');
+    deferredInstallPrompt = null;
+  });
+
+  /* ── UI state ── */
+  let currentOp = 'encrypt';
+  let currentMode = 'passphrase';
+  let outputData = null;
+
+  function setOp(op) {
+    currentOp = op;
+    document.querySelectorAll('#opGroup .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.op === op));
+    document.getElementById('actionIcon').textContent = op === 'encrypt' ? 'lock' : 'lock_open';
+    document.getElementById('actionLabel').textContent = op === 'encrypt' ? 'Encrypt' : 'Decrypt';
+    document.getElementById('inputCardTitle').textContent = op === 'encrypt' ? 'Plaintext' : 'Ciphertext Bundle (JSON)';
+    document.getElementById('inputText').placeholder = op === 'encrypt'
+      ? 'Type or paste your text here…'
+      : 'Paste your JSON bundle here…';
+    hideOutput();
+  }
+
+  function setMode(mode) {
+    currentMode = mode;
+    document.querySelectorAll('#modeGroup .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+    document.getElementById('passphraseSection').style.display = mode === 'passphrase' ? '' : 'none';
+    document.getElementById('randomSection').style.display = mode === 'random' ? '' : 'none';
+    hideOutput();
+  }
+
+  function toggleReveal(inputId, btn) {
+    const input = document.getElementById(inputId);
+    const isPassword = input.type === 'password';
+    input.type = isPassword ? 'text' : 'password';
+    btn.querySelector('.material-icons-round').textContent = isPassword ? 'visibility_off' : 'visibility';
+  }
+
+  function hideOutput() {
+    document.getElementById('outputCard').classList.remove('visible');
+    outputData = null;
+  }
+
+  /* ── Snackbar ── */
+  let snackTimer;
+  function showSnack(msg, isError = false) {
+    const sb = document.getElementById('snackbar');
+    document.getElementById('snackMsg').textContent = msg;
+    document.getElementById('snackIcon').textContent = isError ? 'error' : 'check_circle';
+    sb.classList.toggle('error', isError);
+    sb.classList.add('show');
+    clearTimeout(snackTimer);
+    snackTimer = setTimeout(() => sb.classList.remove('show'), 2800);
+  }
+
+  /* ── Crypto helpers ── */
+  async function deriveKey(passphrase, salt) {
+    const enc = new TextEncoder();
+    const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt, iterations: 310000, hash: 'SHA-256' },
+      keyMaterial,
+      { name: 'AES-GCM', length: 256 },
+      false, ['encrypt', 'decrypt']
+    );
+  }
+
+  async function importRawKey(base64Key) {
+    const raw = base64ToBuffer(base64Key);
+    return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+
+  function bufferToBase64(buf) {
+    return btoa(String.fromCharCode(...new Uint8Array(buf)));
+  }
+  function base64ToBuffer(b64) {
+    return Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
+  }
+
+  /* ── Random key ── */
+  function generateRandomKey() {
+    const key = crypto.getRandomValues(new Uint8Array(32));
+    document.getElementById('randomKeyInput').value = bufferToBase64(key.buffer);
+    document.getElementById('randomKeyHelper').textContent = '✓ New key generated. Keep it safe — you\'ll need it to decrypt.';
+    showSnack('New key generated');
+  }
+
+  function copyRandomKey() {
+    const val = document.getElementById('randomKeyInput').value;
+    if (!val) { showSnack('Generate a key first', true); return; }
+    navigator.clipboard.writeText(val).then(() => showSnack('Key copied!'));
+  }
+
+  /* ── Main operation ── */
+  async function runOperation() {
+    const inputText = document.getElementById('inputText').value.trim();
+    if (!inputText) { showSnack('Please enter some text', true); return; }
+
+    try {
+      if (currentOp === 'encrypt') {
+        await doEncrypt(inputText);
+      } else {
+        await doDecrypt(inputText);
+      }
+    } catch (err) {
+      showSnack('Error: ' + err.message, true);
+      console.error(err);
+    }
+  }
+
+  async function doEncrypt(plaintext) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const enc = new TextEncoder();
+    let key, bundle;
+
+    if (currentMode === 'passphrase') {
+      const passphrase = document.getElementById('passphraseInput').value;
+      if (!passphrase) { showSnack('Enter a passphrase', true); return; }
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      key = await deriveKey(passphrase, salt);
+      const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(plaintext));
+      bundle = {
+        mode: 'passphrase',
+        algorithm: 'AES-256-GCM',
+        kdf: 'PBKDF2-SHA256',
+        iterations: 310000,
+        salt: bufferToBase64(salt.buffer),
+        iv: bufferToBase64(iv.buffer),
+        ciphertext: bufferToBase64(ciphertext)
+      };
+    } else {
+      const keyB64 = document.getElementById('randomKeyInput').value;
+      if (!keyB64) { showSnack('Generate a key first', true); return; }
+      key = await importRawKey(keyB64);
+      const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(plaintext));
+      bundle = {
+        mode: 'random-key',
+        algorithm: 'AES-256-GCM',
+        iv: bufferToBase64(iv.buffer),
+        ciphertext: bufferToBase64(ciphertext)
+      };
+    }
+
+    outputData = { bundle, filename: 'encrypted.json' };
+    showOutput('Encrypted', 'AES-256-GCM Bundle', JSON.stringify(bundle, null, 2));
+    showSnack('Encrypted!');
+  }
+
+  async function doDecrypt(jsonText) {
+    let bundle;
+    try {
+      bundle = JSON.parse(jsonText);
+    } catch {
+      showSnack('Invalid JSON bundle', true); return;
+    }
+
+    const iv = new Uint8Array(base64ToBuffer(bundle.iv));
+    const ciphertext = base64ToBuffer(bundle.ciphertext);
+    let key;
+
+    if (bundle.mode === 'passphrase') {
+      const passphrase = document.getElementById('passphraseInput').value;
+      if (!passphrase) { showSnack('Enter the passphrase used to encrypt', true); return; }
+      const salt = new Uint8Array(base64ToBuffer(bundle.salt));
+      key = await deriveKey(passphrase, salt);
+    } else {
+      const keyB64 = document.getElementById('randomKeyInput').value;
+      if (!keyB64) { showSnack('Enter the key used to encrypt', true); return; }
+      key = await importRawKey(keyB64);
+    }
+
+    let decrypted;
+    try {
+      decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ciphertext);
+    } catch {
+      showSnack('Decryption failed — wrong key or corrupted data', true); return;
+    }
+
+    const plaintext = new TextDecoder().decode(decrypted);
+    outputData = { bundle: plaintext, filename: 'decrypted.txt', isPlain: true };
+    showOutput('Decrypted', 'Plaintext', plaintext);
+    showSnack('Decrypted!');
+  }
+
+  function showOutput(badge, title, text) {
+    document.getElementById('outputBadge').textContent = badge;
+    document.getElementById('outputTitle').textContent = title;
+    document.getElementById('outputText').textContent = text;
+    const card = document.getElementById('outputCard');
+    card.classList.add('visible');
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function copyOutput() {
+    if (!outputData) return;
+    const text = outputData.isPlain ? outputData.bundle : JSON.stringify(outputData.bundle, null, 2);
+    navigator.clipboard.writeText(text).then(() => showSnack('Copied to clipboard!'));
+  }
+
+  function downloadOutput() {
+    if (!outputData) return;
+    const text = outputData.isPlain ? outputData.bundle : JSON.stringify(outputData.bundle, null, 2);
+    const mime = outputData.isPlain ? 'text/plain' : 'application/json';
+    const blob = new Blob([text], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = outputData.filename;
+    a.click();
+    URL.revokeObjectURL(url);
+    showSnack('Downloaded!');
+  }
+</script>
+</body>
+</html>

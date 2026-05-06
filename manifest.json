@@ -1,0 +1,27 @@
+{
+  "name": "AES Cipher",
+  "short_name": "AES Cipher",
+  "description": "Offline AES-256-GCM encryption & decryption tool",
+  "start_url": "/aes-cipher/",
+  "scope": "/aes-cipher/",
+  "display": "standalone",
+  "background_color": "#141218",
+  "theme_color": "#141218",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/aes-cipher/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/aes-cipher/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["utilities", "productivity"],
+  "screenshots": []
+}
